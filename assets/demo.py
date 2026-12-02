@@ -121,8 +121,7 @@ def build(c):
     you(112, 7.0, "yes, land fix-login")
     claude(152, 8.0, "Landed. csv-export is green", "now too. Land it?")
     you(216, 8.9, "yes")
-    claude(256, 9.6, "Landed. All 3 clean and merged.", "Archive them?")
-    you(320, 10.2, "archive them")
+    claude(256, 9.6, "Landed. All 3 clean and merged:", "archiving them.")
 
     # 6. archive
     A(f'<g class="{show(11.0)}"><rect x="292" y="48" width="336" height="236" rx="12" fill="none" stroke="{c["line"]}" stroke-width="1.5" stroke-dasharray="6 5"/>'
@@ -150,7 +149,7 @@ def build(c):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 448" width="960" height="448" role="img" '
             f'aria-label="Animated demo: one message with four tasks; one is answered right away, three go to their own sessions with a model each; '
             f'reports are checked against CI, one is sent back and fixed; Claude asks to land each branch and lands it only after you say yes; '
-            f'the three finished sessions are archived.">'
+            f'the three finished sessions are then archived without a question.">'
             f'<style>{css}{"".join(kf)}</style>'
             f'<rect class="bg" width="960" height="448" rx="18"/>' + "".join(el) + '</svg>\n')
 

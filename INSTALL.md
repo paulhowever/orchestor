@@ -26,6 +26,8 @@ The plugin lands in `~/.claude`, which the desktop app's Code tab shares with th
 
 **Hooks (plugin only, since 0.7.0).** Three hooks, in every project: after `/compact`, `/clear` or a resume they print the hard rules and the state note if the project has one; they send back a worker brief that misses a required part; they deny a push to the default branch without a fresh `land_check.py` record, only in repositories whose `CLAUDE.md` has a `land-check:` line. They deny or stay silent, never open a confirmation, and let the action through if they fail. They guard against forgetting and are not a security boundary. They need `python3`. The hand install below has no hooks.
 
+**Archiving.** Since 0.8.0 the orchestrator archives a session itself once its work has landed and `land_check.py --archive` passes. For sessions it never comes back to (you closed the batch, a side session went quiet), turn on the app's own backstop: Settings → Claude Code → "Archive inactive sessions" (7 days is a fair start). It skips running sessions and keeps a worktree that has uncommitted changes. "Auto-archive when the pull request closes" helps only where work lands through PRs.
+
 **Updates.** The plugin carries a version. Run `claude plugin update orchestrate@orchestor` (or `/plugin` → Marketplaces → update), or turn on auto-update for the `orchestor` marketplace in `/plugin`. [CHANGELOG.md](CHANGELOG.md) says what changed.
 
 **Uninstall.** `claude plugin uninstall orchestrate@orchestor`, and `claude plugin marketplace remove orchestor` to forget the marketplace.

@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 HOOKS = os.path.join(ROOT, "hooks")
 WINDOW, CORE = 12000, 20000             # characters
 # Hard rules 1-6 as approved by the user; a change of wording needs their yes, then a new hash here.
-RULES_SHA = "f7ec1b9e4be023ea"
+RULES_SHA = "4e6b408ae3f9b05d"
 sys.dont_write_bytecode = True
 sys.path.insert(0, HOOKS)
 import hooklib  # noqa: E402

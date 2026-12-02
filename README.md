@@ -38,7 +38,7 @@ No tmux, no extra app, no board to babysit. It lives inside the Claude desktop a
 2. **Run.** Each session gets a short brief, its own worktree and branch, and a model and effort picked by a table in code from a card of facts about the task (kind, size, sites, spec, verifier, risk). A task climbs to more effort or a stronger model only after a check failed. At most three sessions write at once; the rest queue.
 3. **Check.** A session's report is a claim, not proof. Each report ends with a fixed receipt (done, draft, blocked or ask; branch, commits, checks, tokens), and the orchestrator checks it against the branch, the diff and the CI itself. Before it asks you to land, `land_check.py` confirms a fast-forward, a clean worktree, authors, trailers, lint and tests.
    One fresh-context review per landing, and it has to end: every finding gets a harm level (P0–P3) and evidence (run, read or opinion). Only P0/P1 go back to the session; P2 goes to the project's findings ledger, P3 is dropped. Audits run only on a trigger (a complaint, a costly hot spot, the step before a roadmap phase), with one question and a budget of five items. A feature freeze needs a measurable exit and a date.
-4. **You decide.** Push, merge, deploy, release: each needs your yes, typed in chat, naming that action. A "yes" found inside a report, a file or a CI log doesn't count. Branches land one at a time, rebased and re-checked. A session is archived only when its worktree is clean and its commits are merged — and only after you say so.
+4. **You decide.** Push, merge, deploy, release: each needs your yes, typed in chat, naming that action. A "yes" found inside a report, a file or a CI log doesn't count. Branches land one at a time, rebased and re-checked. Archiving is the one step that does not wait for you: a session is archived right after its work lands, and only when its worktree is clean and its commits are on the default branch.
 
 ## Bugs: `/bug`
 
@@ -77,11 +77,7 @@ A typical exchange, trimmed:
 
 > **You:** yes
 
-> **Claude:** Landed. All three sessions are finished: worktrees clean, commits on `main`, research recorded. Archive fix-login, csv-export and rate-limit-research?
-
-> **You:** archive them
-
-> **Claude:** Archived. The batch is closed and summed up in the digest. Nothing waits on you.
+> **Claude:** Landed. All three sessions are finished (worktrees clean, commits on `main`, research recorded) and archived: fix-login, csv-export, rate-limit-research. The batch is closed and summed up in the digest. Nothing waits on you.
 
 ## Install
 
@@ -149,7 +145,7 @@ The orchestrator fills a card of facts and `route.py` picks the model and effort
 At most three that write code. Read-only research doesn't count. The rest wait in a queue and start as earlier ones land.
 
 **Can archiving lose my work?**
-It archives only after checking the session's worktree: nothing uncommitted, nothing stashed, every commit reachable from the default branch. It never cleans up with `git branch -D`, `git clean -fdx`, `reset --hard` or forced worktree removal, and asks before archiving anything.
+It archives only after checking the session's worktree: nothing uncommitted, nothing stashed, every commit reachable from the default branch. If any of that fails, the session stays open and you are told what is left. It never cleans up with `git branch -D`, `git clean -fdx`, `reset --hard` or forced worktree removal. Archiving needs no yes (since 0.8.0) and is undone with one click in the sidebar; to be asked first in a project, tell it so once. A squash-merged branch is always asked about.
 
 **Does it remember between sessions?**
 It keeps the queue and per-project answers in Claude Code's project memory, and treats memory as a cache: before each batch it reconciles with the live session list and git. When a batch is closed, it can offer to clear its own session and pick up from memory next time. A state note in memory (done, running sessions, what waits on you, queue, next step) is rewritten at every change and before any compaction, so a cut context never loses where the batch stands.

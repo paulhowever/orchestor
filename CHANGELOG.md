@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — 2026-12-02
+
+Finished sessions archive themselves.
+
+- **Hard rule 4 changed, on the user's request:** a session that section 7 finds finished is archived without asking. Before, every archive waited for a yes, and finished sessions piled up in the sidebar until someone asked. The checks are the same: `land_check.py --archive` (commits on the default branch, clean worktree, no stash), now against `origin/<default branch>` after a fetch (closes F5). Archiving happens right after a landing (each branch of a chain) and at the end of each orchestrator turn for any finished linked session. `unarchive_session` undoes it.
+- Still asks first: a squash-merged branch, and any project where the user said to ask (kept in project memory). Never archived: a running session, one waiting on the user, one with unmerged work or queued tasks.
+- If the desktop app denies `archive_session` because a hook changed its input (seen in auto mode), the call is issued once more with the input the denial quotes.
+- Optional backstop for sessions the orchestrator never revisits: the app's own "Archive inactive sessions" setting (`INSTALL.md`).
+- Hard rules 1–3, 5, 6 are unchanged.
+
 ## 0.7.0 — 2026-11-25
 
 Facts instead of guesses: a task card picks the model, the log fills itself, and the rules that matter late survive a compaction.
