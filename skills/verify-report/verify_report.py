@@ -38,7 +38,7 @@ def api(path):
         r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github+json", path],
                            capture_output=True, text=True)
     except OSError as e:
-        raise ApiError(f"gh: {e}")
+        raise ApiError(f"gh: {e}") from e
     if r.returncode:
         if "404" in r.stderr or "Not Found" in r.stderr:
             return None
@@ -46,7 +46,7 @@ def api(path):
     try:
         return json.loads(r.stdout or "null")
     except ValueError as e:
-        raise ApiError(f"gh api {path}: not JSON ({e})")
+        raise ApiError(f"gh api {path}: not JSON ({e})") from e
 
 
 def parse(text):
