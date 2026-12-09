@@ -29,6 +29,7 @@ Format: `date | thread (title) | kind | what happened | evidence | -> what it me
 - 2026-12-09 | Develop orchestor | gate | Pace was full (3 code threads in dayilik); a 4th writer in orchestor was asked on a decision card, the owner chose "start now" | thread | -> the pace rule could say "same repository" explicitly
 - 2026-12-09 | Develop orchestor | gate | The owner answered a merge question (PR 1 @ 4728b4f, named in the message) with a bare "да"; the thread asked again on a card, the owner tapped it 9 s later | thread | -> a card costs one tap; `/land-pr` asks with a card from the start
 - 2026-12-09 | Develop orchestor | friction | orchestor has no CI, so `/verify-report` shows "no checks" and the receipt's `checked:` carries the whole proof | PR 1 | -> add a minimal CI (unittest) to orchestor
+- 2026-12-09 | Develop orchestor | false-done | Own receipt for dayilik PR 63 said done at 2028524; `verify_report.py` answered `report differs (false done)`: 7 behind main, which other threads had moved meanwhile. After a rebase and a 7-min land_check, main moved again (2 behind, a dependabot bump) | verify_report output | -> the check works; with 3+ writers on one repo, landing chases main. Idea: merge right after green CI, or let squash merge from behind when the moved files do not overlap
 
 ## Plugin hooks in cloud threads (0.11 check)
 
