@@ -10,7 +10,9 @@ Denied there, when the target is the remote's default branch:
   - a force-push (any form) or a delete;
   - a commit without an "ok to land" record from land_check.py (landings.jsonl), or a record whose default
     branch has moved since;
-  - a commit made by the same command line, which no check can have seen.
+  - a commit made by the same command line, which no check can have seen;
+  - in a cloud session (CLAUDE_CODE_REMOTE=true), any new commit: land_check.py writes no record there, and a cloud
+    thread lands through a pull request (/land-pr), which this guard does not see.
 A record says the checks passed. It is not the user's yes: hard rule 1 still asks for it.
 
 Parsed conservatively: when the command does not show the target (a variable, --git-dir, GIT_* variables, a
@@ -474,6 +476,11 @@ def why_not(repo, args, branch, changed, land_check):
         tracking = f"refs/remotes/{remote}/{default}"
         if repo.sha(tracking) == sha:
             continue                # nothing to push
+        if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() == "true":
+            # land_check.py writes no record here, so "run land_check" would loop; a cloud thread lands through a PR.
+            return f"{sha[:7]} goes to {remote}/{default} from a cloud session. Here the default branch takes work only " \
+                   f"through a pull request merged on the user's yes that names the PR and the sha (/land-pr); " \
+                   f"push the task branch instead."
         names = {default, f"{remote}/{default}", f"refs/heads/{default}", tracking}
         found = [r for r in records(land_check.landings_file(), repo.common) if r["head"] == sha and r["base"] in names]
         if not found:

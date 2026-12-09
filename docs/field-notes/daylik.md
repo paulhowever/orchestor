@@ -41,7 +41,14 @@ From the docs (read 2026-12-09):
 - Seen in a thread's container: account plugins sit in `~/.claude/plugins/synced/<org>_<id>/<plugin>/`. orchestor was not
   among them on 2026-12-09 (only catalog plugins were enabled).
 
-Expected, to confirm live: a cloud thread runs the plugin's `PreToolUse` hooks.
+**Confirmed live 2026-12-09** (a separate thread, orchestor 0.10.0 uploaded as a zip at claude.ai/customize/plugins; a
+scratch repository with a bare local remote): the plugin is in `~/.claude/plugins/synced/<org>_<id>/orchestrate`, its
+skills show as `orchestrate:*`, and `push_guard` runs. Denied: `git push origin main`, `-f`, `--delete main`,
+`feat:main`, also after `cd … &&`. Passed as designed: a feature branch, `-n`, `sh -c 'git push origin main'`,
+`git push origin $B` (the last two really pushed to the local bare main). Bug found: in the cloud `land_check.py` writes
+no record, so the guard kept saying "run land_check" after `ok to land`, a loop. Fixed: in a cloud session the guard
+denies a direct push to the default branch and points to `/land-pr`. `context_watch`, `session_start`, `worker_brief`
+stay silent there, as expected. `hooks/test_hooks.py`: 45 passed on Python 3.13.
 
 What that means for each hook, even if they run:
 - `push_guard` sees only `git push` lines. On Projects a landing is a PR merge through the GitHub API, which no Bash hook

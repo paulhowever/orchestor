@@ -8,13 +8,13 @@ So on Projects orchestor is not an orchestrator. It is the **discipline layer**:
 
 Facts from the docs, read 2026-12-09 ([Projects](https://code.claude.com/docs/en/claude-projects), [cloud environments](https://code.claude.com/docs/en/cloud-environments)):
 
-- Cloud threads **do not run hooks** and do not apply permission rules or `env` from the repository's `.claude/settings.json`. The plugin's push guard and brief check do nothing there.
+- Cloud threads **do not run the repository's hooks** and do not apply permission rules or `env` from its `.claude/settings.json`.
 - Threads **do load**: `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/` at the repository root; skills, agents and commands under `.claude/`; skills and plugins enabled for your claude.ai account; the project's instructions (up to 16,000 characters) and its memory (`MEMORY.md`).
 - `/orchestrate` itself needs the desktop app's session tools (`start_session`, `archive_session`). The docs do not describe them for threads, and the coordinator already does that job.
 
 So the rules have to live in **text** the thread reads (project instructions, `CLAUDE.md`) and in a **script** the thread runs itself (`land_check.py`). The real boundary is branch protection on GitHub, because text is a rule the model follows, not a lock.
 
-Hooks of a plugin enabled for your claude.ai account are a different case: the docs say such plugins load in cloud threads ([plugin loading](https://code.claude.com/docs/en/plugins/loading#synced-plugins)), and Claude Code loads plugin hooks. Still to be confirmed live (0.11). Even then the push guard sees only `git push`, not a merge through the GitHub API; details and the test in [field-notes/daylik.md](field-notes/daylik.md).
+Hooks of a plugin enabled for your claude.ai account are a different case: the docs say such plugins load in cloud threads ([plugin loading](https://code.claude.com/docs/en/plugins/loading#synced-plugins)), and Claude Code loads plugin hooks. **Confirmed live on 2026-12-09:** with orchestor uploaded at claude.ai/customize/plugins, a new cloud thread has it under `~/.claude/plugins/synced/` and the push guard denies a push, a force-push and a delete of the default branch. In a cloud session it denies every direct push to the default branch and points to `/land-pr`. It sees only `git push`, not a merge through the GitHub API, so branch protection is still the boundary where you can have it. Details in [field-notes/daylik.md](field-notes/daylik.md).
 
 ## Set up (10 minutes)
 
@@ -23,7 +23,7 @@ Hooks of a plugin enabled for your claude.ai account are a different case: the d
 3. **Its commands.** Add the "Landing check" section of [`CLAUDE.md.snippet`](../CLAUDE.md.snippet) to the repository's `CLAUDE.md`, with your lint and test commands in the `land-check:` lines.
 4. **Branch protection.** On GitHub, protect the default branch: require a pull request and green checks, forbid force-pushes. This replaces the push guard hook.
 5. **Models.** In Project settings set the Threads model to your everyday choice. A different model for one task is asked for in the task text, which is what the "Models" rule in the instructions tells the coordinator to do.
-6. Optional: enable the plugin's skills for your account (`/bug`, `/arch-tutor` work in a thread as ordinary skills; `/verify-report` is for the coordinator: it checks a receipt against GitHub before "done"), and add the "Review findings" section of the snippet to `CLAUDE.md` for the findings ledger.
+6. Recommended: upload the plugin at claude.ai/customize/plugins (a zip of the repository, `.claude-plugin/plugin.json` at its root). New threads then get the push guard and the skills `/land-pr`, `/verify-report`. Also optional: enable the plugin's skills for your account (`/bug`, `/arch-tutor` work in a thread as ordinary skills; `/verify-report` is for the coordinator: it checks a receipt against GitHub before "done"), and add the "Review findings" section of the snippet to `CLAUDE.md` for the findings ledger.
 
 ## What goes where
 
@@ -32,7 +32,7 @@ Hooks of a plugin enabled for your claude.ai account are a different case: the d
 | Hard rules 1–6 | Project instructions | The block, pasted as it is |
 | The receipt at the end of a report | Project instructions | A thread ends with `status / branch / commits / checked / open`; the coordinator checks it against GitHub |
 | `land_check.py` | `tools/land_check.py` + `land-check:` lines in `CLAUDE.md` | The thread runs it before it asks for a merge and quotes `ok to land` |
-| Push guard hook | Branch protection on GitHub | Repository hooks do not run in cloud threads; an account plugin's hooks may (0.11) |
+| Push guard hook | The plugin uploaded to the account, plus branch protection | Plugin hooks run in cloud threads (checked 2026-12-09); the guard denies direct pushes to the default branch there |
 | `route.py`, `routes.json` | The "Models" rule + the Threads model setting | The table as six lines of text; logging is postponed |
 | Finding card P0–P3, the ledger | `CLAUDE.md` (the snippet) | The same rule as on the desktop |
 | `/bug`, `/arch-tutor` | Account skills, or `.claude/skills/` in the repository | Ordinary skills in a thread |

@@ -35,8 +35,9 @@ After "ok to land" it appends a landing record (repo, branch, base, head and bas
 $ORCHESTRATE_HOME/landings.jsonl (default ~/.claude/orchestrate), which the plugin's push guard reads.
 After "ok to land" or "ok to archive" it runs `usage.py sync --quiet` from its own directory.
 Both are best effort: a failure there never changes the output or the exit code.
-Both are skipped with --no-record and in a cloud session (CLAUDE_CODE_REMOTE=true), where no push guard
-runs: the file works alone, copied into a repository (tools/land_check.py), with nothing in ~/.claude.
+Both are skipped with --no-record and in a cloud session (CLAUDE_CODE_REMOTE=true): the file works alone, copied
+into a repository (tools/land_check.py), with nothing in ~/.claude. A cloud thread lands through a pull request
+(/land-pr); the push guard, when the plugin is enabled for the account, denies a direct push to the default branch.
 """
 import argparse, json, os, re, subprocess, sys
 from datetime import datetime, timezone
