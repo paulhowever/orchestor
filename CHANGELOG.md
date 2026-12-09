@@ -2,6 +2,8 @@
 
 ## Unreleased (0.12)
 
+- New skill [`/land-pr`](skills/land-pr/SKILL.md) for a cloud thread: author from the `land-check: author` line, rebase, `land_check.py --receipt`, push and CI, its own receipt through `/verify-report`, a decision card that names the PR and the sha, and a merge with `sha=` so GitHub refuses it if the head moved. Named `land-pr` so it does not clash with a repository's own `land` skill.
+- `land_check.py --receipt` prints the receipt block after `ok to land`; `--show-author` prints the first `land-check: author` email.
 - New skill [`/verify-report`](skills/verify-report/SKILL.md) and `verify_report.py`: a thread's receipt checked through the GitHub REST API (`gh api`): the branch is on GitHub at the reported sha, the commit count on the base matches, CI on that sha is green, running or failed, and a `done` has a `checked:` line. Verdicts `report matches` (0), `report differs` (1, marked `false done` when the report said done) and `cannot tell yet` (2). Read-only; the receipt is only compared.
 - [`docs/field-notes/daylik.md`](docs/field-notes/daylik.md): the 0.11 log from a live project, and what the docs say about plugin hooks in cloud threads.
 - `test_land_check.py` passes in a cloud session (it inherited `CLAUDE_CODE_REMOTE`).

@@ -4,6 +4,12 @@
   land_check.py BRANCH [--base main] [--repo DIR] [--dir WORKTREE]
                 [--lint CMD] [--test CMD] [--trailer KEY]... [--author EMAIL]... [--no-record]
   land_check.py BRANCH --archive [--base main] [--repo DIR]
+  land_check.py --show-author [--repo DIR]
+
+--receipt: after "ok to land", also print the receipt block a thread ends its report with (status, branch @ sha,
+commits on base, checked, open); `open` is "none" and is the thread's to edit.
+--show-author: print the first `land-check: author` email from CLAUDE.md and exit (1 and nothing when there is
+none), so a cloud thread can set `git config user.email` before its first commit.
 
 Landing checks, in order; the first failure is printed and the exit code is 1:
   1. the branch exists and has commits on top of BASE;
@@ -184,7 +190,7 @@ def check_archive(a, repo, base, wt, notes):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("branch")
+    p.add_argument("branch", nargs="?")
     p.add_argument("--base")
     p.add_argument("--repo", default=".")
     p.add_argument("--dir", help="worktree to check and run in (default: the one that has the branch)")
@@ -193,8 +199,18 @@ def main():
     p.add_argument("--author", action="append", default=[])
     p.add_argument("--archive", action="store_true", help="check before archiving instead of before landing")
     p.add_argument("--no-record", action="store_true", help="write no landing record and skip the usage sync")
+    p.add_argument("--receipt", action="store_true", help="after ok to land, print the report receipt block")
+    p.add_argument("--show-author", action="store_true", help="print the first land-check author and exit")
     a = p.parse_args()
     repo = os.path.abspath(a.repo)
+    if a.show_author:
+        top = git(repo, "rev-parse", "--show-toplevel", ok=True) or repo   # CLAUDE.md sits at the root
+        authors = project_rules(top)["author"]
+        if authors:
+            print(authors[0])
+        sys.exit(0 if authors else 1)
+    if not a.branch:
+        p.error("the branch is required")
     try:
         base = a.base or default_base(repo)
         if not git(repo, "rev-parse", "--verify", "-q", base, ok=True):
@@ -215,6 +231,11 @@ def main():
     print(f"ok to {'archive' if a.archive else 'land'}: {a.branch} at {head}, {n} commit(s) on {base}")
     for x in notes:
         print("  " + x)
+    if a.receipt and not a.archive:
+        steps = ", ".join(f"{s} " + ("passed" if any(x.startswith(f"{s} passed") for x in notes) else "skipped")
+                          for s in ("lint", "test"))
+        print(f"\nstatus: done\nbranch: {a.branch} @ {head}\ncommits: {n} on {base}\n"
+              f"checked: land_check.py -> ok to land ({steps})\nopen: none")
     sys.stdout.flush()
     if a.no_record or os.environ.get("CLAUDE_CODE_REMOTE", "").lower() == "true":
         return

@@ -82,6 +82,33 @@ class T(unittest.TestCase):
         out = self.check("task", "--lint", "true")
         self.assertIn("test passed: test -f b.txt", out)
 
+    def test_receipt(self):
+        self.commit(self.wt, "b.txt", "two", "task work")
+        out = self.check("task", "--receipt", "--test", "true")
+        head = self.git(self.repo, "rev-parse", "--short", "task").strip()
+        self.assertIn(f"status: done\nbranch: task @ {head}\ncommits: 1 on main\n"
+                      "checked: land_check.py -> ok to land (lint skipped, test passed)\nopen: none\n", out)
+        self.assertNotIn("status:", self.check("task"))
+
+    def test_receipt_not_on_failure(self):
+        out = self.check("task", "--receipt", ok=False)
+        self.assertNotIn("status:", out)
+
+    def test_show_author(self):
+        r = subprocess.run([sys.executable, self.script, "--show-author", "--repo", self.repo], env=self.env,
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
+        with open(os.path.join(self.repo, "CLAUDE.md"), "w") as f:
+            f.write("land-check: author = bot@example.com\nland-check: author = me@example.com\n")
+        r = subprocess.run([sys.executable, self.script, "--show-author", "--repo", self.repo], env=self.env,
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (0, "bot@example.com\n"))
+        sub = os.path.join(self.repo, "sub")
+        os.makedirs(sub)
+        r = subprocess.run([sys.executable, self.script, "--show-author", "--repo", sub], env=self.env,
+                           capture_output=True, text=True)
+        self.assertEqual(r.stdout, "bot@example.com\n")
+
     def records(self):
         path = os.path.join(self.home, "landings.jsonl")
         if not os.path.exists(path):
