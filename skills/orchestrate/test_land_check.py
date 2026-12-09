@@ -14,6 +14,7 @@ class T(unittest.TestCase):
         self.home = os.path.join(self.tmp.name, "orchestrate")   # never the real ~/.claude/orchestrate
         self.env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull,
                         HOME=self.tmp.name, USERPROFILE=self.tmp.name, ORCHESTRATE_HOME=self.home)
+        self.env.pop("CLAUDE_CODE_REMOTE", None)   # a cloud session sets it; tests that need it set it
         self.script = SCRIPT
         os.makedirs(self.repo)
         self.git(self.repo, "init", "-q", "-b", "main")
