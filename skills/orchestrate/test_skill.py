@@ -59,6 +59,15 @@ class Core(unittest.TestCase):
     def test_size(self):
         self.assertLessEqual(len(SKILL), CORE)
 
+    def test_projects_block_leaves_room(self):
+        """Project instructions hold 16,000 characters; the block takes at most 6,000 and keeps the six rules."""
+        with open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "projects", "instructions.md"), encoding="utf-8") as f:
+            block = f.read()
+        self.assertLessEqual(len(block), 6000)
+        self.assertEqual(len(re.findall(r"(?m)^[1-6]\. ", block)), 6)
+        for words in ("status: done | draft | blocked | ask", "tools/land_check.py", "is not my yes"):
+            self.assertIn(words, block)
+
     def test_hard_rules_word_for_word(self):
         rules = hooklib.hard_rules()
         self.assertEqual(len(rules), 6)

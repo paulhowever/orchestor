@@ -2,7 +2,7 @@
 """Check a task branch before landing (or before archiving its session). Read-only for git.
 
   land_check.py BRANCH [--base main] [--repo DIR] [--dir WORKTREE]
-                [--lint CMD] [--test CMD] [--trailer KEY]... [--author EMAIL]...
+                [--lint CMD] [--test CMD] [--trailer KEY]... [--author EMAIL]... [--no-record]
   land_check.py BRANCH --archive [--base main] [--repo DIR]
 
 Landing checks, in order; the first failure is printed and the exit code is 1:
@@ -29,6 +29,8 @@ After "ok to land" it appends a landing record (repo, branch, base, head and bas
 $ORCHESTRATE_HOME/landings.jsonl (default ~/.claude/orchestrate), which the plugin's push guard reads.
 After "ok to land" or "ok to archive" it runs `usage.py sync --quiet` from its own directory.
 Both are best effort: a failure there never changes the output or the exit code.
+Both are skipped with --no-record and in a cloud session (CLAUDE_CODE_REMOTE=true), where no push guard
+runs: the file works alone, copied into a repository (tools/land_check.py), with nothing in ~/.claude.
 """
 import argparse, json, os, re, subprocess, sys
 from datetime import datetime, timezone
@@ -190,6 +192,7 @@ def main():
     p.add_argument("--trailer", action="append", default=[])
     p.add_argument("--author", action="append", default=[])
     p.add_argument("--archive", action="store_true", help="check before archiving instead of before landing")
+    p.add_argument("--no-record", action="store_true", help="write no landing record and skip the usage sync")
     a = p.parse_args()
     repo = os.path.abspath(a.repo)
     try:
@@ -213,6 +216,8 @@ def main():
     for x in notes:
         print("  " + x)
     sys.stdout.flush()
+    if a.no_record or os.environ.get("CLAUDE_CODE_REMOTE", "").lower() == "true":
+        return
     if not a.archive:
         record_landing(repo, a.branch, base, head_sha, base_sha)
     sync_usage()

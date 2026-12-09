@@ -112,6 +112,28 @@ class T(unittest.TestCase):
         self.write(self.tmp.name, "orchestrate", "a file, not a directory")
         self.assertIn("ok to land: task", self.check("task"))
 
+    def test_no_record_on_request_or_in_the_cloud(self):
+        self.commit(self.wt, "b.txt", "two", "task work")
+        plain = self.check("task")
+        self.assertEqual(len(self.records()), 1)
+        self.assertEqual(self.check("task", "--no-record"), plain)
+        self.env["CLAUDE_CODE_REMOTE"] = "true"
+        self.assertEqual(self.check("task"), plain)
+        self.assertEqual(len(self.records()), 1)
+
+    def test_works_alone_with_no_home(self):
+        tools = os.path.join(self.repo, "tools")
+        os.makedirs(tools)
+        self.script = shutil.copy(SCRIPT, tools)
+        self.git(self.repo, "add", "-A")
+        self.git(self.repo, "commit", "-q", "-m", "tools")
+        self.git(self.wt, "merge", "-q", "--ff-only", "main")
+        self.commit(self.wt, "b.txt", "two", "task work")
+        self.env.update(CLAUDE_CODE_REMOTE="true", HOME=os.path.join(self.tmp.name, "missing"))
+        del self.env["ORCHESTRATE_HOME"]
+        self.assertIn("ok to land: task", self.check("task"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "missing")))
+
     def test_no_record_when_branch_moves_during_the_check(self):
         self.commit(self.wt, "b.txt", "two", "task work")
         self.assertIn("ok to land", self.check("task", "--test", "git commit -q --allow-empty -m moved"))

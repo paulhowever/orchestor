@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 — 2026-12-09
+
+The Projects pack: orchestor as a discipline layer on top of [Projects](https://code.claude.com/docs/en/claude-projects).
+
+- Why: Projects already split a message into threads, run them in the cloud and watch their pull requests. Cloud threads run no hooks and apply no permission rules from the repository, so the plugin's guards do nothing there; rules have to be text the thread reads and a script it runs.
+- New [`docs/projects.md`](docs/projects.md): setup in six steps, what part of orchestor goes where, limits, and the roadmap (0.11 a live project for two weeks, 0.12 `/land` and `/verify-report` skills).
+- New [`projects/instructions.md`](projects/instructions.md): a block for project instructions, under 3,000 of the 16,000 characters: the six hard rules, the report receipt, the check before a merge, closing a thread, review, models, sizes and pace.
+- `land_check.py` works alone as `tools/land_check.py` in any repository: with `--no-record`, and by itself in a cloud session (`CLAUDE_CODE_REMOTE=true`), it writes no landing record and skips the usage sync. Output and exit codes are unchanged.
+- `CLAUDE.md.snippet`: a "Landing check" section for the repository's own `CLAUDE.md`.
+- README: the Projects row of the comparison is up to date, and "works on top of Projects".
+- The desktop skill and hard rules 1–6 are unchanged.
+
 ## 0.9.0 — 2026-12-04
 
 The orchestrator keeps its own context small.

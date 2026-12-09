@@ -5,3 +5,11 @@ Quick things (a question, one edit, a couple of commands) are always done right 
 ## Review findings
 <!-- Optional rule, used with the `orchestrate` skill (section 1b) outside orchestrated batches too. -->
 Every review or audit finding gets a harm level and evidence: P0 data loss or leak, or the system down; P1 a reproducible wrong result; P2 debt in a hot spot; P3 taste. Without a run (a test, a command, production data) it is P2 at most, except security and data loss. P0/P1 are fixed (or a fix is proposed, when I only asked for a review); P2 goes to the project's findings ledger (`docs/quality/findings.md` unless the project says otherwise); P3 is dropped. Accepted ledger items are not raised again. A wide audit needs a trigger, one question and a budget of five P0/P1 items.
+
+## Landing check
+<!-- For the repository's own CLAUDE.md (not ~/.claude/CLAUDE.md), with a copy of land_check.py in tools/. Used by Claude Projects threads (docs/projects.md) and by local sessions alike. Replace the commands with yours; drop the lines you don't need. -->
+Before asking me to merge or push a task branch, run `python3 tools/land_check.py <branch>` from the repository root and quote its `ok to land` line; if it prints `no: ...`, fix that first. It reads its commands from these lines:
+- land-check: lint = ruff check .
+- land-check: test = uv run pytest -q
+- land-check: trailer = Co-Authored-By
+- land-check: author = me@example.com

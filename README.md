@@ -114,10 +114,12 @@ Use one way, not both. Per-project install, a second machine, uninstalling, and 
 
 Parallel sessions, a worktree per task and a model per task are not new: Claude Code itself and plenty of tools do that. What `/orchestrate` adds is the discipline around them: the landing gate, checking reports against git and CI, and archiving only what is verifiably done.
 
+**Works on top of Projects.** Projects run the threads; orchestor adds the landing rules, the report receipt and `land_check.py` as text and a script, because hooks do not run in cloud threads. Setup in ten minutes: [docs/projects.md](docs/projects.md).
+
 | | Runs where | Model per task | Landing gate | Check before cleanup |
 |---|---|---|---|---|
 | **`/orchestrate`** | Claude desktop (Code tab), as a skill | Picked per task, said out loud | One yes = one named action; a yes in a report doesn't count | Clean worktree, merged commits, green CI |
-| [Claude Projects](https://code.claude.com/docs/en/claude-projects) (beta) | Anthropic cloud, or your machine via Remote Control | Yes, per thread | Merge / Fix CI buttons | Not documented |
+| [Projects](https://code.claude.com/docs/en/claude-projects) (public beta; Pro, Max, Ultra, Team, Enterprise) | Anthropic cloud, or your computer if you allow it; no worktrees to manage | A default for threads; another model when the task asks for it | Pull request with auto-fix; you merge | A thread is marked Resolved by you, by Claude after the last step such as a merge, or after a week idle |
 | [Agent view](https://code.claude.com/docs/en/agent-view) (preview) | Claude Code CLI, `claude --bg` | Yes, `--model` / `--effort` | Background sessions never push to main or merge | Refuses to remove with unpushed commits |
 | [Claude Squad](https://github.com/smtg-ai/claude-squad) | Terminal UI on tmux | You pick the agent | You commit and push by hand | Not documented |
 | [Conductor](https://www.conductor.build/) | macOS app (closed source) | You pick the agent | You review and merge | Not documented |
@@ -167,7 +169,8 @@ Then it's not a job for `/orchestrate`; Claude simply does it. The exception is 
 - [`hooks/`](hooks): plugin hooks: restore the batch after a context cut, flag an orchestrator whose context grew past the clear limit and steer its compaction summary, check worker briefs, guard pushes to the default branch; they deny, add a line or stay silent, never ask
 - [`skills/orchestrate/land_check.py`](skills/orchestrate/land_check.py): the check before landing or archiving a branch, with a record the push guard reads; tests in `test_land_check.py`
 - [`skills/orchestrate/templates.md`](skills/orchestrate/templates.md): digest, file ownership, the "main moved" message, when to write memory, the state note
-- [`CLAUDE.md.snippet`](CLAUDE.md.snippet): optional rule to ask once per project whether to orchestrate
+- [`CLAUDE.md.snippet`](CLAUDE.md.snippet): optional rules: ask once per project whether to orchestrate, review findings, the landing check
+- [`docs/projects.md`](docs/projects.md) and [`projects/instructions.md`](projects/instructions.md): the pack for Projects, with the block to paste into project instructions
 - [`docs/brainstorm.md`](docs/brainstorm.md): how v0.1.0 was reviewed and what changed
 - [`docs/market.md`](docs/market.md): alternatives and positioning (Russian)
 - [`CHANGELOG.md`](CHANGELOG.md)
