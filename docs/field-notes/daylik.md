@@ -27,6 +27,8 @@ Format: `date | thread (title) | kind | what happened | evidence | -> what it me
 - 2026-12-09 | Develop orchestor | friction | The docs page for Projects says repository hooks (`.claude/settings.json`) do not run in cloud threads, but plugins enabled on claude.ai do load there, and Claude Code loads plugin hooks. So the push guard may work as an account plugin; not yet run live | code.claude.com/docs/en/claude-projects, /plugins/loading | -> see "Plugin hooks in cloud threads" below
 - 2026-12-09 | Develop orchestor | friction | `test_land_check.py` failed 3 tests in a cloud thread: it inherited `CLAUDE_CODE_REMOTE=true` | unittest run | -> fixed in the test env; any test of cloud-aware code has to clear that variable
 - 2026-12-09 | Develop orchestor | gate | Pace was full (3 code threads in dayilik); a 4th writer in orchestor was asked on a decision card, the owner chose "start now" | thread | -> the pace rule could say "same repository" explicitly
+- 2026-12-09 | Develop orchestor | gate | The owner answered a merge question (PR 1 @ 4728b4f, named in the message) with a bare "да"; the thread asked again on a card, the owner tapped it 9 s later | thread | -> a card costs one tap; `/land-pr` asks with a card from the start
+- 2026-12-09 | Develop orchestor | friction | orchestor has no CI, so `/verify-report` shows "no checks" and the receipt's `checked:` carries the whole proof | PR 1 | -> add a minimal CI (unittest) to orchestor
 
 ## Plugin hooks in cloud threads (0.11 check)
 

@@ -8,7 +8,7 @@ Every review or audit finding gets a harm level and evidence: P0 data loss or le
 
 ## Landing check
 <!-- For the repository's own CLAUDE.md (not ~/.claude/CLAUDE.md), with a copy of land_check.py in tools/. Used by Claude Projects threads (docs/projects.md) and by local sessions alike. Replace the commands with yours; drop the lines you don't need. -->
-Before asking me to merge or push a task branch, run `python3 tools/land_check.py <branch>` from the repository root and quote its `ok to land` line; if it prints `no: ...`, fix that first. It reads its commands from these lines:
+In a cloud thread, before the first commit: `git config user.email "$(python3 tools/land_check.py --show-author)"`. Before asking me to merge or push a task branch, run `python3 tools/land_check.py <branch>` from the repository root and quote its `ok to land` line; if it prints `no: ...`, fix that first. It reads its commands from these lines:
 - land-check: lint = ruff check .
 - land-check: test = uv run pytest -q
 - land-check: trailer = Co-Authored-By
