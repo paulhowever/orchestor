@@ -93,6 +93,28 @@ class T(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("3 on main, report says 2, 1 behind main", out)
 
+    def test_behind_base_differs(self):
+        self.gh.behind = 5
+        code, out = self.run_on(RECEIPT)
+        self.assertEqual(code, 1)
+        self.assertIn("needs a rebase", out)
+
+    def test_branch_name_is_quoted(self):
+        seen = []
+        orig = self.gh.__call__
+        vr.api = lambda path: seen.append(path) or orig(path)
+        self.run_on(RECEIPT.replace("claude/task", "fix#12?ref=x"))
+        self.assertIn("repos/o/r/branches/fix%2312%3Fref%3Dx", seen)
+
+    def test_status_with_punctuation(self):
+        self.assertEqual(vr.parse("status: done.\nbranch: b @ 1234567")["status"], "done")
+
+    def test_gh_missing_cannot_tell(self):
+        vr.api = self._api
+        with unittest.mock.patch("subprocess.run", side_effect=FileNotFoundError("gh")):
+            code, out = self.run_on(RECEIPT)
+        self.assertEqual(code, 2)
+
     def test_ci_failed(self):
         self.gh.runs.append({"name": "e2e", "status": "completed", "conclusion": "failure"})
         code, out = self.run_on(RECEIPT)

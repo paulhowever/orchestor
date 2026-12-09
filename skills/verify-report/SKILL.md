@@ -42,7 +42,7 @@ A thread's "done" is a claim. This skill checks the claim against GitHub before 
 | Field | Check |
 |---|---|
 | branch | exists on GitHub; its head starts with the reported sha |
-| commits | ahead of the base by the reported number; also shows how far it is behind |
+| commits | ahead of the base by the reported number, and not behind it (behind means a rebase is due) |
 | ci | check runs and commit statuses on that sha: green, running, failed, or none |
 | status | `done` needs a `checked:` line and CI that has not failed |
 

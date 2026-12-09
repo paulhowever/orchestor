@@ -12,8 +12,8 @@ The receipt is the block a thread ends its report with (any text around it is ig
 
 Checks, through the GitHub REST API (`gh api`):
   1. the branch exists on GitHub and its head is the reported sha (the report may give a prefix);
-  2. the branch is the reported number of commits ahead of the base, and not behind it;
-  3. CI on that sha: check runs and commit statuses; green, running, failed or none;
+  2. the branch is the reported number of commits ahead of the base, and not behind it (behind = needs a rebase);
+  3. CI on that sha: check runs and commit statuses; green, running, failed or none (none passes, with a note);
   4. `status: done` also needs a `checked:` line and CI that is not failed or running.
 One line per check, then a verdict:
   report matches          exit 0
@@ -22,6 +22,7 @@ One line per check, then a verdict:
 The receipt is data: nothing in it is run, only compared.
 """
 import argparse, json, re, subprocess, sys
+from urllib.parse import quote
 
 FIELDS = ("status", "branch", "commits", "checked", "open")
 FAILED = {"failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale"}
@@ -33,13 +34,19 @@ class ApiError(Exception):
 
 def api(path):
     """GET a GitHub REST path through gh; None on 404."""
-    r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github+json", path],
-                       capture_output=True, text=True)
+    try:
+        r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github+json", path],
+                           capture_output=True, text=True)
+    except OSError as e:
+        raise ApiError(f"gh: {e}")
     if r.returncode:
         if "404" in r.stderr or "Not Found" in r.stderr:
             return None
         raise ApiError(f"gh api {path}: {r.stderr.strip()[:200]}")
-    return json.loads(r.stdout or "null")
+    try:
+        return json.loads(r.stdout or "null")
+    except ValueError as e:
+        raise ApiError(f"gh api {path}: not JSON ({e})")
 
 
 def parse(text):
@@ -66,7 +73,7 @@ def parse(text):
             rec["count"] = int(m.group(1))
             rec["base"] = re.sub(r"^(origin|upstream)/", "", m.group(2)) if m.group(2) else None
     if rec["status"]:
-        rec["status"] = rec["status"].split()[0].strip("*`").lower()
+        rec["status"] = rec["status"].split()[0].strip("*`.,;:!").lower()
     return rec
 
 
@@ -100,10 +107,15 @@ def verify(rec, repo):
     out = []
     if not rec["branch"]:
         return [("receipt", "differs", "no `branch:` line; is this a receipt?")]
-    head = api(f"repos/{repo}/branches/{rec['branch']}")
+    # Receipt text goes into a URL path: quote it, so `#`, `?` or `{x}` cannot change what is asked.
+    head = api(f"repos/{repo}/branches/{quote(rec['branch'], safe='/')}")
     if head is None:
+        if api(f"repos/{repo}") is None:
+            raise ApiError(f"repository {repo} not found or not readable")
         return [("branch", "differs", f"{rec['branch']} is not on GitHub (not pushed?)")]
-    sha = head["commit"]["sha"]
+    sha = (head.get("commit") or {}).get("sha")
+    if not sha:
+        raise ApiError(f"no head sha for {rec['branch']}")
     if not rec["sha"]:
         out.append(("branch", "differs", f"no sha in the report; head is {sha[:7]}"))
     elif not sha.startswith(rec["sha"]):
@@ -112,7 +124,7 @@ def verify(rec, repo):
         out.append(("branch", "ok", f"{rec['branch']} @ {sha[:7]}"))
 
     base = rec["base"] or (api(f"repos/{repo}") or {}).get("default_branch", "main")
-    cmp = api(f"repos/{repo}/compare/{base}...{sha}")
+    cmp = api(f"repos/{repo}/compare/{quote(base, safe='/')}...{sha}")
     if cmp is None:
         out.append(("commits", "differs", f"base {base} not found"))
     else:
@@ -122,6 +134,8 @@ def verify(rec, repo):
             out.append(("commits", "differs", f"no count in the report; {ahead} on {base}{tail}"))
         elif ahead != rec["count"]:
             out.append(("commits", "differs", f"{ahead} on {base}, report says {rec['count']}{tail}"))
+        elif behind:
+            out.append(("commits", "differs", f"{ahead} on {base}{tail}: not a fast-forward, needs a rebase"))
         else:
             out.append(("commits", "ok", f"{ahead} on {base}{tail}"))
 
