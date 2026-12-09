@@ -14,7 +14,7 @@ Facts from the docs, read 2026-12-09 ([Projects](https://code.claude.com/docs/en
 
 So the rules have to live in **text** the thread reads (project instructions, `CLAUDE.md`) and in a **script** the thread runs itself (`land_check.py`). The real boundary is branch protection on GitHub, because text is a rule the model follows, not a lock.
 
-Not in the docs, to be checked on a live project (0.11): whether hooks of a plugin enabled for the account run in cloud threads, and whether a thread can use the desktop session tools.
+Hooks of a plugin enabled for your claude.ai account are a different case: the docs say such plugins load in cloud threads ([plugin loading](https://code.claude.com/docs/en/plugins/loading#synced-plugins)), and Claude Code loads plugin hooks. Still to be confirmed live (0.11). Even then the push guard sees only `git push`, not a merge through the GitHub API; details and the test in [field-notes/daylik.md](field-notes/daylik.md).
 
 ## Set up (10 minutes)
 
@@ -23,7 +23,7 @@ Not in the docs, to be checked on a live project (0.11): whether hooks of a plug
 3. **Its commands.** Add the "Landing check" section of [`CLAUDE.md.snippet`](../CLAUDE.md.snippet) to the repository's `CLAUDE.md`, with your lint and test commands in the `land-check:` lines.
 4. **Branch protection.** On GitHub, protect the default branch: require a pull request and green checks, forbid force-pushes. This replaces the push guard hook.
 5. **Models.** In Project settings set the Threads model to your everyday choice. A different model for one task is asked for in the task text, which is what the "Models" rule in the instructions tells the coordinator to do.
-6. Optional: enable the plugin's skills for your account (`/bug`, `/arch-tutor` work in a thread as ordinary skills), and add the "Review findings" section of the snippet to `CLAUDE.md` for the findings ledger.
+6. Optional: enable the plugin's skills for your account (`/bug`, `/arch-tutor` work in a thread as ordinary skills; `/verify-report` is for the coordinator: it checks a receipt against GitHub before "done"), and add the "Review findings" section of the snippet to `CLAUDE.md` for the findings ledger.
 
 ## What goes where
 
@@ -32,10 +32,11 @@ Not in the docs, to be checked on a live project (0.11): whether hooks of a plug
 | Hard rules 1–6 | Project instructions | The block, pasted as it is |
 | The receipt at the end of a report | Project instructions | A thread ends with `status / branch / commits / checked / open`; the coordinator checks it against GitHub |
 | `land_check.py` | `tools/land_check.py` + `land-check:` lines in `CLAUDE.md` | The thread runs it before it asks for a merge and quotes `ok to land` |
-| Push guard hook | Branch protection on GitHub | Hooks do not run in cloud threads |
+| Push guard hook | Branch protection on GitHub | Repository hooks do not run in cloud threads; an account plugin's hooks may (0.11) |
 | `route.py`, `routes.json` | The "Models" rule + the Threads model setting | The table as six lines of text; logging is postponed |
 | Finding card P0–P3, the ledger | `CLAUDE.md` (the snippet) | The same rule as on the desktop |
 | `/bug`, `/arch-tutor` | Account skills, or `.claude/skills/` in the repository | Ordinary skills in a thread |
+| Checking a receipt (section 7 of the skill) | `/verify-report`, or `tools/verify_report.py` | The coordinator runs it before it tells you a task is done |
 | State note, `clear_session`, context hook | Not needed | The coordinator does not carry a long history; project memory is built in |
 | Archive only after the check | "Closing a thread" in the instructions | A thread is marked Resolved by you, by Claude after the last step such as a merge, or after a week idle; the rule adds "commits on the default branch and CI green" |
 | `usage.py` | Stays local | Project settings → Usage shows tokens by thread; cloud transcripts are not on your disk |
@@ -52,6 +53,12 @@ Not in the docs, to be checked on a live project (0.11): whether hooks of a plug
 
 **0.11, a live project.** Move one real project to Projects with the pack for two weeks and measure: how many "done" reports failed the check against git and CI, review rounds per task, tokens per task (Usage). Check whether hooks of an account-enabled plugin run in cloud threads; if they do, bring back the push guard and the brief check as a plugin.
 
-**0.12, what Projects lack.** A `/land` skill for a thread (rebase, `land_check.py`, receipt, the question that names the action and the sha). A `/verify-report` skill for the coordinator (branch, sha, commit count and CI through the GitHub API). Routing as a skill: `route.py pick` prints a recommendation and the coordinator asks for a thread on that model.
+Notes from the live project: [field-notes/daylik.md](field-notes/daylik.md).
+
+**0.12, what Projects lack.** In this order:
+
+1. **`/verify-report`** (M). `skills/verify-report/verify_report.py` reads a thread's receipt (`status / branch / commits / checked / open`) and checks it through the GitHub REST API (`gh api`): the branch exists and its head is the sha, the commit count on the base matches, CI on that sha is green or still running. Prints one line per field and `report matches` or what differs; exit 0/1. The skill tells the coordinator to run it before it says "done", and to log a mismatch as `false-done` in the field notes. First because it measures 0.11.
+2. **`/land`** (M). A thread skill: set the git author from the `land-check: author` line, fetch and rebase on the base, run `land_check.py` (long: say so, re-run only what failed), quote `ok to land`, end with the receipt, then ask with a decision card that names the action, the PR and the sha. After that yes: merge the PR through the API, watch CI. Never merges on any other text.
+3. **Routing as a skill** (S). `route.py pick "<task>"` prints the model and effort from `routes.json`; the skill tells the coordinator to ask for a thread on that model and to say why when it climbs.
 
 **Not planned:** an own status board, notifications, a scheduler, other agents (Codex, Gemini). The platform covers these or they are not the focus.

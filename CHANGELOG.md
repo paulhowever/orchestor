@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (0.12)
+
+- New skill [`/verify-report`](skills/verify-report/SKILL.md) and `verify_report.py`: a thread's receipt checked through the GitHub REST API (`gh api`): the branch is on GitHub at the reported sha, the commit count on the base matches, CI on that sha is green, running or failed, and a `done` has a `checked:` line. Verdicts `report matches` (0), `report differs` (1, marked `false done` when the report said done) and `cannot tell yet` (2). Read-only; the receipt is only compared.
+- [`docs/field-notes/daylik.md`](docs/field-notes/daylik.md): the 0.11 log from a live project, and what the docs say about plugin hooks in cloud threads.
+- `test_land_check.py` passes in a cloud session (it inherited `CLAUDE_CODE_REMOTE`).
+
 ## 0.10.0 — 2026-12-09
 
 The Projects pack: orchestor as a discipline layer on top of [Projects](https://code.claude.com/docs/en/claude-projects).
