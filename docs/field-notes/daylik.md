@@ -25,6 +25,8 @@ Format: `date | thread (title) | kind | what happened | evidence | -> what it me
 - 2026-12-09 | Move daylik to the project | friction | Cloud threads commit as the container's git user; the `land-check: author` line rejects that, so each thread has to set `git config user.*` first | CLAUDE.md "Cloud thread" section (PR 60) | -> `/land` (or the snippet) sets the author from the `land-check: author` line before the first commit
 - 2026-12-09 | Move daylik to the project | gate | The owner answered "да гоу все делать" to a merge question; the thread refused it as a yes (no action, no sha) and posted a decision card naming PR 60 @ fa19c3d; the owner picked it | thread messages | -> rule 1 works as text; a decision card is the natural shape of "a yes that names the action and the sha"
 - 2026-12-09 | Develop orchestor | friction | The docs page for Projects says repository hooks (`.claude/settings.json`) do not run in cloud threads, but plugins enabled on claude.ai do load there, and Claude Code loads plugin hooks. So the push guard may work as an account plugin; not yet run live | code.claude.com/docs/en/claude-projects, /plugins/loading | -> see "Plugin hooks in cloud threads" below
+- 2026-12-09 | Develop orchestor | friction | `test_land_check.py` failed 3 tests in a cloud thread: it inherited `CLAUDE_CODE_REMOTE=true` | unittest run | -> fixed in the test env; any test of cloud-aware code has to clear that variable
+- 2026-12-09 | Develop orchestor | gate | Pace was full (3 code threads in dayilik); a 4th writer in orchestor was asked on a decision card, the owner chose "start now" | thread | -> the pace rule could say "same repository" explicitly
 
 ## Plugin hooks in cloud threads (0.11 check)
 

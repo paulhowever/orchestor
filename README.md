@@ -160,6 +160,7 @@ Then it's not a job for `/orchestrate`; Claude simply does it. The exception is 
 - [`skills/orchestrate/SKILL.md`](skills/orchestrate/SKILL.md): the core of the skill; [`references/`](skills/orchestrate/references) is opened on demand; checks in `test_skill.py`
 - [`skills/bug/SKILL.md`](skills/bug/SKILL.md): bug report → root cause → ticket → fix session
 - [`skills/arch-tutor/SKILL.md`](skills/arch-tutor/SKILL.md): architecture map, glossary and risk review of a repository
+- [`skills/verify-report/SKILL.md`](skills/verify-report/SKILL.md): check a thread's report receipt against GitHub (branch, sha, commit count, CI) before saying done
 - [`.claude-plugin/`](.claude-plugin): plugin manifest and the `orchestor` marketplace
 - [`INSTALL.md`](INSTALL.md): install, update, uninstall
 - [`docs/distribution.md`](docs/distribution.md): where the skill is listed and how to submit it

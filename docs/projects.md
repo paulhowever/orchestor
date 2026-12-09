@@ -23,7 +23,7 @@ Hooks of a plugin enabled for your claude.ai account are a different case: the d
 3. **Its commands.** Add the "Landing check" section of [`CLAUDE.md.snippet`](../CLAUDE.md.snippet) to the repository's `CLAUDE.md`, with your lint and test commands in the `land-check:` lines.
 4. **Branch protection.** On GitHub, protect the default branch: require a pull request and green checks, forbid force-pushes. This replaces the push guard hook.
 5. **Models.** In Project settings set the Threads model to your everyday choice. A different model for one task is asked for in the task text, which is what the "Models" rule in the instructions tells the coordinator to do.
-6. Optional: enable the plugin's skills for your account (`/bug`, `/arch-tutor` work in a thread as ordinary skills), and add the "Review findings" section of the snippet to `CLAUDE.md` for the findings ledger.
+6. Optional: enable the plugin's skills for your account (`/bug`, `/arch-tutor` work in a thread as ordinary skills; `/verify-report` is for the coordinator: it checks a receipt against GitHub before "done"), and add the "Review findings" section of the snippet to `CLAUDE.md` for the findings ledger.
 
 ## What goes where
 
@@ -36,6 +36,7 @@ Hooks of a plugin enabled for your claude.ai account are a different case: the d
 | `route.py`, `routes.json` | The "Models" rule + the Threads model setting | The table as six lines of text; logging is postponed |
 | Finding card P0–P3, the ledger | `CLAUDE.md` (the snippet) | The same rule as on the desktop |
 | `/bug`, `/arch-tutor` | Account skills, or `.claude/skills/` in the repository | Ordinary skills in a thread |
+| Checking a receipt (section 7 of the skill) | `/verify-report`, or `tools/verify_report.py` | The coordinator runs it before it tells you a task is done |
 | State note, `clear_session`, context hook | Not needed | The coordinator does not carry a long history; project memory is built in |
 | Archive only after the check | "Closing a thread" in the instructions | A thread is marked Resolved by you, by Claude after the last step such as a merge, or after a week idle; the rule adds "commits on the default branch and CI green" |
 | `usage.py` | Stays local | Project settings → Usage shows tokens by thread; cloud transcripts are not on your disk |
