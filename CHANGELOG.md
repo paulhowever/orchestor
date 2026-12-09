@@ -2,6 +2,7 @@
 
 ## Unreleased (0.12)
 
+- New skill [`/route-thread`](skills/route-thread/SKILL.md) for a project's coordinator: a card of facts, `route.py pick --dry-run`, the printed card in the thread's task text, and the climb rule (one informed retry, then the next rung, never for a risk flag), logged in project memory.
 - Push guard in a cloud session (`CLAUDE_CODE_REMOTE=true`): a direct push of a new commit to the default branch is denied with "land through a PR (/land-pr)" instead of "run land_check", which in the cloud writes no record and so looped. Plugin hooks were confirmed to run in cloud threads when the plugin is uploaded to the account.
 - New skill [`/land-pr`](skills/land-pr/SKILL.md) for a cloud thread: author from the `land-check: author` line, rebase, `land_check.py --receipt`, push and CI, its own receipt through `/verify-report`, a decision card that names the PR and the sha, and a merge with `sha=` so GitHub refuses it if the head moved. Named `land-pr` so it does not clash with a repository's own `land` skill.
 - `land_check.py --receipt` prints the receipt block after `ok to land`; `--show-author` prints the first `land-check: author` email.
