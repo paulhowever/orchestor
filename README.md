@@ -161,6 +161,7 @@ Then it's not a job for `/orchestrate`; Claude simply does it. The exception is 
 - [`skills/bug/SKILL.md`](skills/bug/SKILL.md): bug report → root cause → ticket → fix session
 - [`skills/arch-tutor/SKILL.md`](skills/arch-tutor/SKILL.md): architecture map, glossary and risk review of a repository
 - [`skills/land-pr/SKILL.md`](skills/land-pr/SKILL.md): land a cloud thread's task branch through its PR: author, rebase, `land_check.py --receipt`, CI, a card naming the sha, a merge of exactly that sha
+- [`skills/route-thread/SKILL.md`](skills/route-thread/SKILL.md): pick a thread's model and effort from a card of facts with `route.py`, for a project's coordinator
 - [`skills/verify-report/SKILL.md`](skills/verify-report/SKILL.md): check a thread's report receipt against GitHub (branch, sha, commit count, CI) before saying done
 - [`.claude-plugin/`](.claude-plugin): plugin manifest and the `orchestor` marketplace
 - [`INSTALL.md`](INSTALL.md): install, update, uninstall
