@@ -36,6 +36,21 @@ python3 <skill dir>/usage.py review
 
 `log` is left for this one thing: storing the estimate range. `sync` copies the range into its own row for the same session and kind, so use the kind on the route card. The `sync` after `log` is needed even when the session was counted before, or `review` shows its row without an estimate. With several tasks, run `log` for each, then `sync` and `review` once. Say in the digest which kinds run over.
 
+## Clear the orchestrator
+
+Claude cannot run `/compact`, and no hook can start one. Claude Code compacts by itself only near the window (about 367k tokens on a 1M model), and until then every step re-reads the whole context: in past orchestrator sessions 87% of the model calls read more than 150k tokens, and half of all input sat above that mark. A clear costs nothing and the state note carries the batch over, so the orchestrator clears itself instead.
+
+The `context_watch` hook adds a line to each user message of an orchestrator session once its last call read more than `clear_at` tokens (default 200,000). Its settings are in `~/.claude/orchestrate/config.json`: `{"auto_clear": true, "clear_at": 200000}`. Set `auto_clear` only when the user asks for automatic clears, and say that you did.
+
+A safe point is the end of a turn where:
+- no question to the user is open in this turn (a pending yes would be asked again after the clear anyway, but do not leave it hanging);
+- no landing or deploy is half done: a push, a tag, a release, a deploy check;
+- the state note is rewritten from `list_sessions` and git and lists every running session with its id and branch.
+
+Then quote the note in your reply and call `clear_session` with `session_id` `"self"`. The clear runs when the turn ends. The `SessionStart` hook puts back the hard rules, the note and git facts; running sessions keep reporting to this session, and you match their reports to the note. With `auto_clear` on, clear without asking; otherwise offer it in one line. The app may still show its own approval card.
+
+When Claude Code compacts anyway, the hook's `PreCompact` output tells the summary to keep sessions, branches, open questions, landed commits and the next step.
+
 ## Calibration
 
 Take two `get_usage` readings at least 3% apart, with their times, and run `usage.py calibrate 91@<time> 94@<time> --window weekly` (or `--window 5h`). The moment a window resets counts as a reading of 0%, so `0@<reset time>` and the current reading is a valid pair once the current one is 3% or more. The rate is saved with its date and drifts, so redo it now and then.

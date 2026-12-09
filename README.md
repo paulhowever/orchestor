@@ -164,7 +164,7 @@ Then it's not a job for `/orchestrate`; Claude simply does it. The exception is 
 - [`docs/launch/`](docs/launch): launch post drafts
 - [`skills/orchestrate/usage.py`](skills/orchestrate/usage.py): budget helper (tokens per session with its subagents, `sync` of finished tasks into the log, calibration to limit percents); reads usage numbers on your machine, never message text; tests in `test_usage.py`
 - [`skills/orchestrate/route.py`](skills/orchestrate/route.py), [`routes.json`](skills/orchestrate/routes.json): task card → model and effort, escalation after a verified failure; tests in `test_route.py`
-- [`hooks/`](hooks): plugin hooks: restore the batch after a context cut, check worker briefs, guard pushes to the default branch; they deny or stay silent, never ask
+- [`hooks/`](hooks): plugin hooks: restore the batch after a context cut, flag an orchestrator whose context grew past the clear limit and steer its compaction summary, check worker briefs, guard pushes to the default branch; they deny, add a line or stay silent, never ask
 - [`skills/orchestrate/land_check.py`](skills/orchestrate/land_check.py): the check before landing or archiving a branch, with a record the push guard reads; tests in `test_land_check.py`
 - [`skills/orchestrate/templates.md`](skills/orchestrate/templates.md): digest, file ownership, the "main moved" message, when to write memory, the state note
 - [`CLAUDE.md.snippet`](CLAUDE.md.snippet): optional rule to ask once per project whether to orchestrate

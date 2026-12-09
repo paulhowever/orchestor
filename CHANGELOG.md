@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 — 2026-12-04
+
+The orchestrator keeps its own context small.
+
+- Why: Claude cannot run `/compact`, and Claude Code compacts by itself only near the window (about 367k tokens on a 1M model). In 41 past orchestrator sessions 87% of the model calls read more than 150k tokens, half of all input sat above that mark, and 69 of 72 compactions were automatic, at a median of 368k.
+- New hook `context_watch.py`, only in orchestrator sessions (the transcript holds a `start_session` call):
+  - on each user message, once the last call read more than `clear_at` tokens (200k by default), it adds one line: offer a clear, or, with auto-clear on, clear at the next safe point;
+  - before a compaction (`PreCompact`), it tells the summary to keep sessions, branches, open questions, landed commits and the next step.
+  It reads usage numbers from the transcript, never message text, and fails open.
+- Section 9 and `references/budget.md` ("Clear the orchestrator"): the safe point (no open question, no half-done landing, the state note rewritten and listing every running session) and the clear itself with `clear_session("self")`. Settings in `~/.claude/orchestrate/config.json`: `auto_clear`, `clear_at`.
+- Hard rules 1–6 are unchanged.
+
 ## 0.8.0 — 2026-12-02
 
 Finished sessions archive themselves.

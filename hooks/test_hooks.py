@@ -76,7 +76,7 @@ class Base(unittest.TestCase):
 
 class Malformed(Base):
     def test_fails_open(self):
-        for hook in ("session_start.py", "worker_brief.py", "push_guard.py"):
+        for hook in ("session_start.py", "worker_brief.py", "push_guard.py", "context_watch.py"):
             for data in (b"", b"not json", b"[1]", b'"x"', b"\xff\xfe{"):
                 with self.subTest(hook=hook, data=data):
                     r = self.raw(data, os.path.join(HERE, hook))
@@ -92,7 +92,7 @@ class Malformed(Base):
     def test_hooks_json_points_at_scripts(self):
         with open(os.path.join(HERE, "hooks.json")) as f:
             hooks = json.load(f)["hooks"]
-        self.assertEqual(sorted(hooks), ["PreToolUse", "SessionStart"])
+        self.assertEqual(sorted(hooks), ["PreCompact", "PreToolUse", "SessionStart", "UserPromptSubmit"])
         for groups in hooks.values():
             for g in groups:
                 for h in g["hooks"]:
@@ -465,6 +465,74 @@ class PushGuard(Base):
                    "tool_input": {"command": "git push origin HEAD:main"}}, script)
         root = os.path.dirname(os.path.dirname(script))
         self.assertEqual([d for d, _, _ in os.walk(root) if d.endswith("__pycache__")], [])
+
+
+class ContextWatch(Base):
+    hook = "context_watch.py"
+
+    def transcript(self, ctx, orchestrator=True, sidechain=None, name="t.jsonl"):
+        lines = [{"type": "user", "message": {"role": "user", "content": "go"}}]
+        if orchestrator:
+            lines.append({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "mcp__ccd_session__start_session", "input": {}}]}})
+        lines.append({"type": "assistant", "message": {"role": "assistant", "usage": {
+            "input_tokens": 10, "cache_read_input_tokens": ctx - 10, "cache_creation_input_tokens": 0}}})
+        if sidechain:
+            lines.append({"type": "assistant", "isSidechain": True, "message": {"usage": {"input_tokens": sidechain}}})
+        path = os.path.join(self.tmp, name)
+        self.write(path, "\n".join(json.dumps(l, separators=(",", ":")) for l in lines) + "\n")
+        return path
+
+    def prompt(self, path):
+        return self.send({"hook_event_name": "UserPromptSubmit", "transcript_path": path, "prompt": "hi"})
+
+    def settings(self, **kw):
+        self.write(os.path.join(self.tmp, "orchestrate", "config.json"), json.dumps(kw))
+
+    def test_silent_below_the_limit_and_outside_orchestrators(self):
+        self.assertIsNone(self.prompt(self.transcript(120_000)))
+        self.assertIsNone(self.prompt(self.transcript(500_000, orchestrator=False)))
+        self.assertIsNone(self.prompt(os.path.join(self.tmp, "missing.jsonl")))
+
+    def test_offers_a_clear_by_default(self):
+        out = self.prompt(self.transcript(260_000))
+        self.assertIn("about 260k tokens, over the 200k limit", out["additionalContext"])
+        self.assertIn("offer the user", out["additionalContext"])
+
+    def test_auto_clear_and_custom_limit(self):
+        self.settings(auto_clear=True, clear_at=100_000)
+        out = self.prompt(self.transcript(120_000))
+        self.assertIn("auto-clear on", out["additionalContext"])
+        self.assertIn('session_id "self"', out["additionalContext"])
+
+    def test_bad_settings_fall_back(self):
+        for kw in ({"auto_clear": "yes", "clear_at": 5}, {"clear_at": True}, {"clear_at": "1"}):
+            with self.subTest(kw=kw):
+                self.settings(**kw)
+                self.assertIsNone(self.prompt(self.transcript(150_000)))
+                self.assertIn("offer the user", self.prompt(self.transcript(210_000))["additionalContext"])
+        self.write(os.path.join(self.tmp, "orchestrate", "config.json"), "[1]")
+        self.assertIn("offer the user", self.prompt(self.transcript(210_000))["additionalContext"])
+
+    def test_subagent_usage_is_not_this_context(self):
+        self.assertIsNone(self.prompt(self.transcript(50_000, sidechain=900_000)))
+
+    def test_precompact_steers_the_summary(self):
+        event = {"hook_event_name": "PreCompact", "trigger": "auto", "custom_instructions": None}
+        r = self.raw(json.dumps(dict(event, transcript_path=self.transcript(400_000))).encode())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(b"every session it started", r.stdout)
+        self.assertLess(len(r.stdout), 10_000)
+        r = self.raw(json.dumps(dict(event, transcript_path=self.transcript(400_000, orchestrator=False))).encode())
+        self.assertEqual((r.returncode, r.stdout), (0, b""))
+
+    def test_start_session_mark_across_a_chunk_edge(self):
+        import context_watch
+        path = os.path.join(self.tmp, "edge.jsonl")
+        pad = context_watch.CHUNK - len(context_watch.MARK) // 2
+        with open(path, "wb") as f:
+            f.write(b"x" * pad + context_watch.MARK + b"\n")
+        self.assertTrue(context_watch.is_orchestrator(path))
 
 
 if __name__ == "__main__":

@@ -1,11 +1,26 @@
 {
-  "description": "orchestrate: restore the batch after a context cut, check worker briefs, guard pushes to the default branch in repositories that opted in. Every hook fails open and none of them asks.",
+  "description": "orchestrate: restore the batch after a context cut, keep an orchestrator's context small, check worker briefs, guard pushes to the default branch in repositories that opted in. Every hook fails open and none of them asks.",
   "hooks": {
     "SessionStart": [
       {
         "matcher": "compact|clear|resume",
         "hooks": [
           {"type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py"], "timeout": 10}
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {"type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/context_watch.py"], "timeout": 5}
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          {"type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/context_watch.py"], "timeout": 5}
         ]
       }
     ],

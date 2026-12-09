@@ -88,8 +88,9 @@ If they are not available (plain CLI, an IDE extension, the web), tell the user 
 
 ## Hooks
 
-With the plugin installed, three hooks back the rules. None of them asks, and each fails open.
+With the plugin installed, hooks back the rules. None of them asks, and each fails open.
 - **After a compaction, clear or resume**, in a project with a state note: prints the hard rules, the note (as data) and git facts.
+- **On each user message** in an orchestrator: flags a context past the clear limit. **Before a compaction**: says what the summary keeps.
 - **Before `start_session`**: sends a worker brief back when a part is missing (section 4) or it seems to hold a secret. Fix the brief.
 - **Before `git push`** to the default branch, in a repository with `land-check:` lines in `CLAUDE.md`: denies a commit without an `ok to land` record, a force-push, a delete, a push on the line of a commit.
 
@@ -172,4 +173,4 @@ Keep one private digest per project, a section per batch, from `templates.md`: w
 
 ## 9. Keep the orchestrator cheap
 
-A long orchestrator session costs mostly cached context. When a batch is closed and nothing waits on you, rewrite the state note and quote it in your reply, then offer to clear this session with `clear_session` (`"self"`): the clear runs after the turn, and the next batch starts from memory. Never clear on your own initiative, or while a session still owes a report or waits on an approval you are tracking.
+An orchestrator costs mostly cached context and cannot compact itself: clear at a safe point, per `references/budget.md` ("Clear the orchestrator"). When the context hook flags the limit and the user turned auto-clear on, clear unasked; else offer it, and when a batch closes.
