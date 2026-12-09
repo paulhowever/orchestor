@@ -49,15 +49,18 @@ Open a draft PR if there is none (the platform's PR rules: template, attribution
 
 ### 4. Check your own receipt
 
-Take the receipt `land_check.py --receipt` printed, set `open:` to your question, and check it the way the coordinator will:
+Take the receipt `land_check.py --receipt` printed, set `open:` to your question, and check it the way the coordinator will. The script is `tools/verify_report.py` if the repository has a copy, or the plugin's own when orchestor is enabled for the account (in a cloud thread: `ls ~/.claude/plugins/synced/*/orchestrate/skills/verify-report/verify_report.py`):
 ```
-python3 <plugin>/skills/verify-report/verify_report.py --repo OWNER/NAME <<'REPORT'
+python3 <verify_report.py> --repo OWNER/NAME <<'REPORT'
 ...receipt...
 REPORT
 ```
+Neither there: check the same three things by hand with `gh api` (branch head, `compare/<base>...<sha>`, check runs on the sha) and say so in `checked:`.
 Ask only on `report matches`. `cannot tell yet`: CI is still running, wait for its event.
 
 ### 5. Ask
+
+Save the full sha now: `git rev-parse HEAD` after the push, and check that `gh api repos/OWNER/NAME/pulls/<n> --jq .head.sha` is the same. This saved sha is what the yes is for.
 
 One decision card, not a question in prose:
 - question: "Merge PR <n> (<short sha>) into <base>?"
@@ -70,10 +73,11 @@ End your report with the receipt. Then wait.
 
 After the yes on the card:
 ```
-gh api -X POST repos/OWNER/NAME/pulls/<n>/ccr/ready_for_review        # if it is a draft (cloud sessions)
-gh api -X PUT repos/OWNER/NAME/pulls/<n>/merge -f merge_method=squash -f sha=<full sha>
+gh pr ready <n>        # if it is a draft; in a Claude cloud session, where only `gh api` works:
+                       # gh api -X POST repos/OWNER/NAME/pulls/<n>/ccr/ready_for_review
+gh api -X PUT repos/OWNER/NAME/pulls/<n>/merge -f merge_method=squash -f sha=<the full sha saved in step 5>
 ```
-`sha=` makes GitHub refuse the merge if the head moved after the user said yes, so a later push cannot ride on that yes. Use the repository's merge method if it has one (its CLAUDE.md or the setting); squash otherwise. Report the merge commit in one line.
+`sha=` makes GitHub refuse the merge if the head moved after the user said yes, so a later push (yours, an autofix bot's, anyone's) cannot ride on that yes. Never read the sha fresh from the PR at merge time: that would check nothing. It must start with the short sha on the card. Use the repository's merge method if it has one (its CLAUDE.md or the setting); squash otherwise. Report the merge commit in one line.
 
 A refusal (head moved, conflict, a required check) is not something to work around: say what GitHub answered and ask again with the new sha.
 

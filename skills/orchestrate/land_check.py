@@ -204,7 +204,8 @@ def main():
     a = p.parse_args()
     repo = os.path.abspath(a.repo)
     if a.show_author:
-        authors = project_rules(repo)["author"]
+        top = git(repo, "rev-parse", "--show-toplevel", ok=True) or repo   # CLAUDE.md sits at the root
+        authors = project_rules(top)["author"]
         if authors:
             print(authors[0])
         sys.exit(0 if authors else 1)

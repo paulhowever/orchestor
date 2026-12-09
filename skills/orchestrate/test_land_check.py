@@ -103,6 +103,11 @@ class T(unittest.TestCase):
         r = subprocess.run([sys.executable, self.script, "--show-author", "--repo", self.repo], env=self.env,
                            capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout), (0, "bot@example.com\n"))
+        sub = os.path.join(self.repo, "sub")
+        os.makedirs(sub)
+        r = subprocess.run([sys.executable, self.script, "--show-author", "--repo", sub], env=self.env,
+                           capture_output=True, text=True)
+        self.assertEqual(r.stdout, "bot@example.com\n")
 
     def records(self):
         path = os.path.join(self.home, "landings.jsonl")
