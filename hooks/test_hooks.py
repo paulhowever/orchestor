@@ -326,6 +326,14 @@ class PushGuard(Base):
         self.passes(f"(cd {self.wt}); git push origin HEAD:main", self.repo)        # main itself: nothing to push
         self.passes(f"cd {self.tmp}/nowhere && git push origin HEAD:main", self.wt)
 
+    def test_cloud_session_says_land_through_a_pr(self):
+        self.env["CLAUDE_CODE_REMOTE"] = "true"
+        self.land("task")                       # writes no record in the cloud
+        self.denied("cloud session", "git push origin task:main", self.wt)
+        self.denied("/land-pr", "git push origin HEAD:main", self.wt)
+        self.denied("force-push", "git push -f origin task:main", self.wt)
+        self.passes("git push origin task", self.wt)
+
     def test_record_for_that_head_lets_it_through(self):
         self.land("task")
         for command in ("git push origin task:main", "git push origin HEAD:main", f"git push origin {self.head}:main"):

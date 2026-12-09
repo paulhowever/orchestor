@@ -2,6 +2,7 @@
 
 ## Unreleased (0.12)
 
+- Push guard in a cloud session (`CLAUDE_CODE_REMOTE=true`): a direct push of a new commit to the default branch is denied with "land through a PR (/land-pr)" instead of "run land_check", which in the cloud writes no record and so looped. Plugin hooks were confirmed to run in cloud threads when the plugin is uploaded to the account.
 - New skill [`/land-pr`](skills/land-pr/SKILL.md) for a cloud thread: author from the `land-check: author` line, rebase, `land_check.py --receipt`, push and CI, its own receipt through `/verify-report`, a decision card that names the PR and the sha, and a merge with `sha=` so GitHub refuses it if the head moved. Named `land-pr` so it does not clash with a repository's own `land` skill.
 - `land_check.py --receipt` prints the receipt block after `ok to land`; `--show-author` prints the first `land-check: author` email.
 - New skill [`/verify-report`](skills/verify-report/SKILL.md) and `verify_report.py`: a thread's receipt checked through the GitHub REST API (`gh api`): the branch is on GitHub at the reported sha, the commit count on the base matches, CI on that sha is green, running or failed, and a `done` has a `checked:` line. Verdicts `report matches` (0), `report differs` (1, marked `false done` when the report said done) and `cannot tell yet` (2). Read-only; the receipt is only compared.
