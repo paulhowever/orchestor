@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Check a thread's report receipt against GitHub. Read-only.
 
-  verify_report.py --repo OWNER/NAME [FILE]       (the receipt from FILE, or from stdin)
+  verify_report.py --repo OWNER/NAME [--behind-ok] [FILE]       (the receipt from FILE, or from stdin)
+
+--behind-ok: a branch behind its base still matches when the base's new commits touch none of the branch's files
+(a squash merge then changes nothing the branch's checks saw). Shared files still need a rebase.
 
 The receipt is the block a thread ends its report with (any text around it is ignored):
   status: done | draft | blocked | ask
@@ -102,7 +105,13 @@ def ci_state(repo, sha):
     return "green", f"{total} check(s) green"
 
 
-def verify(rec, repo):
+def files(repo, frm, to):
+    """Files changed between two refs (compare API, first 300)."""
+    cmp = api(f"repos/{repo}/compare/{quote(frm, safe='/')}...{quote(to, safe='/')}") or {}
+    return {f["filename"] for f in cmp.get("files", [])}
+
+
+def verify(rec, repo, behind_ok=False):
     """[(name, ok|differs|pending, text)] for each check."""
     out = []
     if not rec["branch"]:
@@ -135,7 +144,12 @@ def verify(rec, repo):
         elif ahead != rec["count"]:
             out.append(("commits", "differs", f"{ahead} on {base}, report says {rec['count']}{tail}"))
         elif behind:
-            out.append(("commits", "differs", f"{ahead} on {base}{tail}: not a fast-forward, needs a rebase"))
+            shared = files(repo, base, sha) & files(repo, sha, base) if behind_ok else None
+            if behind_ok and not shared:
+                out.append(("commits", "ok", f"{ahead} on {base}{tail}; {base}'s new commits share no file with it"))
+            else:
+                why = f" (shared: {', '.join(sorted(shared)[:3])})" if shared else ""
+                out.append(("commits", "differs", f"{ahead} on {base}{tail}: not a fast-forward, needs a rebase{why}"))
         else:
             out.append(("commits", "ok", f"{ahead} on {base}{tail}"))
 
@@ -156,11 +170,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("file", nargs="?", help="a file with the report (default: stdin)")
     p.add_argument("--repo", required=True, help="OWNER/NAME on GitHub")
+    p.add_argument("--behind-ok", action="store_true", help="behind the base is fine when no file is shared")
     a = p.parse_args(argv)
     text = open(a.file, errors="replace").read() if a.file else sys.stdin.read()
     rec = parse(text)
     try:
-        checks = verify(rec, a.repo)
+        checks = verify(rec, a.repo, a.behind_ok)
     except ApiError as e:
         print(f"cannot tell yet: {e}")
         return 2

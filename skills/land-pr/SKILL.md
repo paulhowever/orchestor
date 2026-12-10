@@ -56,7 +56,7 @@ python3 <verify_report.py> --repo OWNER/NAME <<'REPORT'
 REPORT
 ```
 Neither there: check the same three things by hand with `gh api` (branch head, `compare/<base>...<sha>`, check runs on the sha) and say so in `checked:`.
-Ask only on `report matches`. `cannot tell yet`: CI is still running, wait for its event.
+Ask only on `report matches`. When other threads keep moving the base, add `--behind-ok`: a branch behind the base still matches if the new commits share no file with it, so the thread does not chase the base with a rebase and a long check each time. `cannot tell yet`: CI is still running, wait for its event.
 
 ### 5. Ask
 

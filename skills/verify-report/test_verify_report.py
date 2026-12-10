@@ -26,6 +26,7 @@ class Fake:
         self.runs = [{"name": "checks", "status": "completed", "conclusion": "success"}]
         self.statuses = []
         self.fail = False
+        self.base_files = ["uv.lock"]
 
     def __call__(self, path):
         if self.fail:
@@ -35,7 +36,9 @@ class Fake:
         if path.startswith("repos/o/r/branches/"):
             return None
         if path.startswith("repos/o/r/compare/main..."):
-            return {"ahead_by": self.ahead, "behind_by": self.behind}
+            return {"ahead_by": self.ahead, "behind_by": self.behind, "files": [{"filename": "tools/x.py"}]}
+        if path.startswith("repos/o/r/compare/" + SHA[:7]) or path.startswith("repos/o/r/compare/" + SHA):
+            return {"files": [{"filename": f} for f in self.base_files]}
         if path.startswith("repos/o/r/compare/"):
             return None
         if "/check-runs" in path:
@@ -55,10 +58,10 @@ class T(unittest.TestCase):
     def tearDown(self):
         vr.api = self._api
 
-    def run_on(self, text):
+    def run_on(self, text, *extra):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), unittest.mock.patch("sys.stdin", io.StringIO(text)):
-            code = vr.main(["--repo", "o/r"])
+            code = vr.main(["--repo", "o/r", *extra])
         return code, out.getvalue()
 
     def test_parse(self):
@@ -98,6 +101,16 @@ class T(unittest.TestCase):
         code, out = self.run_on(RECEIPT)
         self.assertEqual(code, 1)
         self.assertIn("needs a rebase", out)
+
+    def test_behind_ok_when_no_shared_file(self):
+        self.gh.behind = 2
+        code, out = self.run_on(RECEIPT, "--behind-ok")
+        self.assertEqual(code, 0, out)
+        self.assertIn("share no file", out)
+        self.gh.base_files = ["tools/x.py"]
+        code, out = self.run_on(RECEIPT, "--behind-ok")
+        self.assertEqual(code, 1)
+        self.assertIn("shared: tools/x.py", out)
 
     def test_branch_name_is_quoted(self):
         seen = []
