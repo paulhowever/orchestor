@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `verify_report.py --behind-ok`: a branch behind its base still matches when the base's new commits share no file with it; `/land-pr` uses it when other threads keep moving the base.
+
 ## 0.12.0 — 2026-12-09
 
 What Projects lack: a checked receipt, a landing through a PR, a model from facts. 0.11 (the live project) runs alongside: field notes in `docs/field-notes/daylik.md`.
