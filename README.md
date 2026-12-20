@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <a href="CHANGELOG.md"><img alt="Version 0.7.0" src="https://img.shields.io/badge/version-0.7.0-c96442"></a>
+  <a href="CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/changelog-releases-c96442"></a>
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude_Code-plugin-555">
 </p>
 
@@ -21,11 +21,11 @@
   <br><sub>One message → sessions → checked reports → your yes → landed → archived.</sub>
 </p>
 
-**An orchestrator that ships nothing without your yes — and one yes covers one named action.**
+**Orchestor runs Claude Code tasks in separate Git worktrees and checks what each session actually delivered.**
 
-`/orchestrate` is a [Claude Code skill](https://code.claude.com/docs/en/skills). Send one message with a pile of tasks. Claude answers the quick ones on the spot, starts a separate session for each real one (its own worktree and branch, a model picked for the job), checks what those sessions report against git and CI, and brings you only the decisions that are yours: land this, archive that.
+A session says it finished a fix. Does the remote branch point to the commit in its report? Did CI finish on that commit? The `/verify-report` command compares the report with GitHub and flags mismatches. You decide which changes to publish.
 
-No tmux, no extra app, no board to babysit. It lives inside the Claude desktop app, in the sessions you already use.
+[Install](INSTALL.md) · [Verification logic](skills/verify-report/verify_report.py) · [Failure cases](skills/verify-report/test_verify_report.py) · [Changelog](CHANGELOG.md)
 
 ## How it works
 
