@@ -27,6 +27,8 @@ A session says it finished a fix. Does the remote branch point to the commit in 
 
 [Install](INSTALL.md) · [Verification logic](skills/verify-report/verify_report.py) · [Failure cases](skills/verify-report/test_verify_report.py) · [Changelog](CHANGELOG.md)
 
+[Evaluation](docs/verify-eval.md): on 30 designed scenarios, trusting `done` accepts 20 of 20 wrong or incomplete reports; the check accepts 2 of 20 and rejects none of the 10 correct ones (designed cases, not real agent error rates).
+
 ## How it works
 
 <picture>
