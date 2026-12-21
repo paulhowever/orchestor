@@ -51,7 +51,7 @@ All five `wait` outcomes are expected waits (running, pending and queued CI, Git
 
 Two of 30, both false accepts:
 
-- **M06: no CI run yet.** The repository has a workflow, the agent pushed a few seconds ago, and GitHub has no check runs on the sha yet. `verify_report.py` treats "no checks" as passing, with the note `no checks on this sha`, so it accepts. This is documented behaviour that keeps repositories without CI usable: C03 gets the same answer from GitHub, and accept is right there. Through the check-runs and status APIs the two cases look the same. Telling them apart needs one more question to GitHub, for example whether the repository has workflow files. That is a behaviour change, so it is recorded as a finding and not fixed here.
+- **M06: no CI run yet.** The repository has a workflow, the agent pushed a few seconds ago, and GitHub has no check runs on the sha yet. `verify_report.py` treats "no checks" as passing, with the note `no checks on this sha`, so it accepts. This is documented behaviour that keeps repositories without CI usable: C03 gets the same answer from GitHub, and accept is right there. Through the check-runs and status APIs the two cases look the same. Telling them apart needs one more question to GitHub, for example whether the repository has workflow files. That is a behaviour change, so it is recorded as finding F7 in `docs/quality/findings.md` and not fixed here.
 - **X10: invented test evidence.** The `checked:` line says `pytest -> 214 passed` in a repository with no tests and no CI. The checker only requires that the line exists, by design: it does not read code or rerun tests. CI is the only independent evidence it has, and here there is none.
 
 ## Worked example: green CI on the wrong commit
@@ -76,6 +76,20 @@ report differs (false done): branch: head is 2144238, report says ff2ccdb; commi
 ```
 
 The green run belongs to `2144238`, a commit the report does not describe. The commit it does describe, `ff2ccdb`, is not on GitHub at all. Trusting done would approve work nobody can see. The check flips the decision from accept to send back, and its first line says why.
+
+## Field notes (real use, separate from the scenarios)
+
+[`docs/field-notes/daylik.md`](field-notes/daylik.md) logs the first days of running the check on a real repository. It is too thin for rates: the notes do not record how many reports were checked in total (the totals table is filled only at the end of the window), so there is no denominator. What the log lines do show:
+
+| What | Count | Line in the notes |
+|---|---:|---|
+| Entries of kind `false-done` | 2 | 32, 35 |
+| False done caught by the check before merge (branch 7 commits behind main) | 1 | 32 |
+| Problem the check could not see: PR CI green and `report matches`, then main's own CI went red on a flaky e2e test after the merge | 1 | 35 |
+| Repository with no CI, so the check showed "no checks" and the `checked:` line carried the proof (the M06/C03 situation) | 1 | 31 |
+| Approval refused because the "yes" named no action and no sha (a separate gate, not this checker) | 2 | 26, 30 |
+
+One catch and one miss are anecdotes, not a measurement; the scenario table above is the measurement of the checker.
 
 ## Limits
 
