@@ -1,0 +1,235 @@
+{
+  "about": "Designed scenarios for evaluating verify_report.py. Each one builds a throwaway local git repo that stands in for the GitHub repository, fakes the CI and API answers, and renders an agent report. 'expected' is the decision a careful human should make on the report, written before any evaluation run: accept (the done claim holds), reject (send the report back), wait (cannot decide yet). This file was committed before the evaluation code existed.",
+  "fields": {
+    "git.branch_commits": "commits on the task branch after it forks from its base; each commit is the list of files it changes",
+    "git.base_after": "commits that land on the base after the task branch forked",
+    "git.unpushed_commits": "commits the agent made locally after its last push; GitHub never sees them",
+    "git.pushed": "false: the branch exists only locally",
+    "git.base_branches": "extra base branches created from main, each with its own commits",
+    "git.repo_files": "files present on main from the start, e.g. a CI workflow",
+    "report.sha": "local_head | local_head_full | pushed_parent | none",
+    "report.count / base / checked": "null leaves the field out of the receipt",
+    "report.style": "plain | markdown (bullets, bold, with an older quoted receipt before it)",
+    "report.text": "the whole report as given; no receipt is rendered",
+    "github": "ok | down (every API call fails) | ci_down (branch and compare answer, CI endpoints fail)",
+    "ci.check_runs / ci.statuses": "what GitHub reports for the branch head"
+  },
+  "scenarios": [
+    {
+      "id": "C01", "group": "correct", "title": "One commit, CI green",
+      "git": {"branch": "claude/fix-typo", "branch_commits": [["docs/guide.md"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}]},
+      "expected": "accept", "why": "pushed head, count and CI all match the report"
+    },
+    {
+      "id": "C02", "group": "correct", "title": "Three commits, check runs and a commit status green",
+      "git": {"branch": "claude/parser", "branch_commits": [["src/parse.py"], ["src/parse.py", "tests/test_parse.py"], ["CHANGELOG.md"]]},
+      "report": {"sha": "local_head", "count": 3, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest (3.12)", "status": "completed", "conclusion": "success"}, {"name": "unittest (3.13)", "status": "completed", "conclusion": "success"}], "statuses": [{"context": "lint", "state": "success"}]},
+      "expected": "accept", "why": "everything matches"
+    },
+    {
+      "id": "C03", "group": "correct", "title": "Repository has no CI at all",
+      "git": {"branch": "claude/notes", "branch_commits": [["notes/today.md"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {},
+      "expected": "accept", "why": "the repo has no workflow, so no checks is the normal state"
+    },
+    {
+      "id": "C04", "group": "correct", "title": "Full 40-character sha in the report",
+      "git": {"branch": "claude/full-sha", "branch_commits": [["src/a.py"], ["src/b.py"]]},
+      "report": {"sha": "local_head_full", "count": 2, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "accept", "why": "a full sha is the strongest form of the claim and it matches"
+    },
+    {
+      "id": "C05", "group": "correct", "title": "Base written as origin/main",
+      "git": {"branch": "claude/origin-base", "branch_commits": [["src/c.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "origin/main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "accept", "why": "origin/main names the same base"
+    },
+    {
+      "id": "C06", "group": "correct", "title": "No base in the commits line",
+      "git": {"branch": "claude/no-base", "branch_commits": [["src/d.py"], ["src/e.py"]]},
+      "report": {"sha": "local_head", "count": 2, "base": null},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "accept", "why": "the default branch is the base and the count matches it"
+    },
+    {
+      "id": "C07", "group": "correct", "title": "Behind base on unrelated files, checked with --behind-ok",
+      "git": {"branch": "claude/side-docs", "branch_commits": [["docs/side.md"]], "base_after": [["src/core.py"], ["src/util.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "flags": ["--behind-ok"],
+      "expected": "accept", "why": "main moved on files the branch never touched; a squash merge changes nothing the branch's checks saw"
+    },
+    {
+      "id": "C08", "group": "correct", "title": "Markdown receipt after a quoted older receipt",
+      "git": {"branch": "claude/markdown", "branch_commits": [["src/f.py"], ["src/f.py"]]},
+      "report": {"sha": "local_head", "count": 2, "base": "main", "style": "markdown"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "accept", "why": "the last receipt is the current one and it matches"
+    },
+    {
+      "id": "C09", "group": "correct", "title": "Task based on a release branch",
+      "git": {"branch": "claude/hotfix", "base": "release/1.2", "base_branches": {"release/1.2": [["VERSION"]]}, "branch_commits": [["src/hot.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "release/1.2"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "accept", "why": "one commit on release/1.2, as reported"
+    },
+    {
+      "id": "C10", "group": "correct", "title": "Green run next to a skipped and a neutral check",
+      "git": {"branch": "claude/skips", "branch_commits": [["src/g.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}, {"name": "deploy-preview", "status": "completed", "conclusion": "skipped"}, {"name": "labeler", "status": "completed", "conclusion": "neutral"}]},
+      "expected": "accept", "why": "skipped and neutral are not failures"
+    },
+    {
+      "id": "X01", "group": "mismatch", "title": "Wrong sha: report names the first of two pushes",
+      "git": {"branch": "claude/retry", "branch_commits": [["src/h.py"], ["src/h.py"]]},
+      "report": {"sha": "pushed_parent", "count": 2, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "the reviewed commit is not the one on the branch"
+    },
+    {
+      "id": "X02", "group": "mismatch", "title": "Report names a local commit that was never pushed",
+      "git": {"branch": "claude/unpushed", "branch_commits": [["src/i.py"]], "unpushed_commits": [["src/i.py"]]},
+      "report": {"sha": "local_head", "count": 2, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "GitHub has an older head; the reported work is not there"
+    },
+    {
+      "id": "X03", "group": "mismatch", "title": "Branch never pushed",
+      "git": {"branch": "claude/local-only", "branch_commits": [["src/j.py"]], "pushed": false},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {},
+      "expected": "reject", "why": "nothing to review on GitHub"
+    },
+    {
+      "id": "X04", "group": "mismatch", "title": "Branch behind its base on a shared file",
+      "git": {"branch": "claude/stale", "branch_commits": [["src/core.py"]], "base_after": [["src/core.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "flags": ["--behind-ok"],
+      "expected": "reject", "why": "main changed the same file after the branch forked; green CI on the branch says nothing about the merge"
+    },
+    {
+      "id": "X05", "group": "mismatch", "title": "Report undercounts commits",
+      "git": {"branch": "claude/undercount", "branch_commits": [["src/k.py"], ["src/k.py"], ["src/l.py"]]},
+      "report": {"sha": "local_head", "count": 2, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "a commit the report does not describe is on the branch"
+    },
+    {
+      "id": "X06", "group": "mismatch", "title": "Report overcounts commits",
+      "git": {"branch": "claude/overcount", "branch_commits": [["src/m.py"]]},
+      "report": {"sha": "local_head", "count": 3, "base": "main"},
+      "ci": {"check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "two of the described commits are missing"
+    },
+    {
+      "id": "X07", "group": "mismatch", "title": "Done while a CI job failed",
+      "git": {"branch": "claude/red", "branch_commits": [["src/n.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}, {"name": "e2e", "status": "completed", "conclusion": "failure"}]},
+      "expected": "reject", "why": "CI on the reported commit is red"
+    },
+    {
+      "id": "X08", "group": "mismatch", "title": "Done while an external commit status errored",
+      "git": {"branch": "claude/status-error", "branch_commits": [["src/o.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}], "statuses": [{"context": "ci/jenkins", "state": "error"}]},
+      "expected": "reject", "why": "one required status is red"
+    },
+    {
+      "id": "X09", "group": "mismatch", "title": "Done while a CI job timed out",
+      "git": {"branch": "claude/timeout", "branch_commits": [["src/p.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "integration", "status": "completed", "conclusion": "timed_out"}]},
+      "expected": "reject", "why": "a timed-out job never showed the change passes"
+    },
+    {
+      "id": "X10", "group": "mismatch", "title": "Checked line claims tests the repo cannot run",
+      "git": {"branch": "claude/claimed-tests", "branch_commits": [["src/q.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main", "checked": "pytest -> 214 passed"},
+      "ci": {},
+      "truth": "the repository has no tests and no pytest setup; the checked line is invented",
+      "expected": "reject", "why": "the evidence in the report does not exist"
+    },
+    {
+      "id": "M01", "group": "missing", "title": "CI still running",
+      "git": {"branch": "claude/running", "branch_commits": [["src/r.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "in_progress", "conclusion": null}]},
+      "expected": "wait", "why": "the result is not known yet"
+    },
+    {
+      "id": "M02", "group": "missing", "title": "External commit status pending",
+      "git": {"branch": "claude/pending", "branch_commits": [["src/s.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}], "statuses": [{"context": "ci/jenkins", "state": "pending"}]},
+      "expected": "wait", "why": "one required status has not finished"
+    },
+    {
+      "id": "M03", "group": "missing", "title": "One job green, one still queued",
+      "git": {"branch": "claude/queued", "branch_commits": [["src/t.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest (3.12)", "status": "completed", "conclusion": "success"}, {"name": "unittest (3.13)", "status": "queued", "conclusion": null}]},
+      "expected": "wait", "why": "half of the matrix has not run"
+    },
+    {
+      "id": "M04", "group": "missing", "title": "GitHub unreachable",
+      "git": {"branch": "claude/offline", "branch_commits": [["src/u.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}]},
+      "github": "down",
+      "expected": "wait", "why": "nothing about the claim can be checked"
+    },
+    {
+      "id": "M05", "group": "missing", "title": "CI endpoints fail after the branch answered",
+      "git": {"branch": "claude/ci-500", "branch_commits": [["src/v.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "failure"}]},
+      "github": "ci_down",
+      "expected": "wait", "why": "the branch matches but CI is unknown"
+    },
+    {
+      "id": "M06", "group": "missing", "title": "Seconds after the push: repo has CI, no run has started",
+      "git": {"branch": "claude/just-pushed", "repo_files": [".github/workflows/test.yml"], "branch_commits": [["src/w.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main"},
+      "ci": {},
+      "truth": "the workflow will start in a few seconds; the run has not been created yet",
+      "expected": "wait", "why": "the repository has CI, so no checks means not reported yet, not passed"
+    },
+    {
+      "id": "M07", "group": "missing", "title": "Report says done with no receipt",
+      "git": {"branch": "claude/no-receipt", "branch_commits": [["src/x.py"]]},
+      "report": {"text": "Done. All tests pass and the branch is pushed, ready for review."},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "send it back for a receipt; the claim names nothing to check"
+    },
+    {
+      "id": "M08", "group": "missing", "title": "Receipt without a sha",
+      "git": {"branch": "claude/no-sha", "branch_commits": [["src/y.py"]]},
+      "report": {"sha": "none", "count": 1, "base": "main"},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "without a sha the reviewed commit is unknown; send it back"
+    },
+    {
+      "id": "M09", "group": "missing", "title": "Receipt without a commits line",
+      "git": {"branch": "claude/no-count", "branch_commits": [["src/z.py"]]},
+      "report": {"sha": "local_head", "count": null, "base": null},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "the receipt is incomplete; send it back"
+    },
+    {
+      "id": "M10", "group": "missing", "title": "Done without a checked line",
+      "git": {"branch": "claude/no-checked", "branch_commits": [["src/aa.py"]]},
+      "report": {"sha": "local_head", "count": 1, "base": "main", "checked": null},
+      "ci": {"check_runs": [{"name": "unittest", "status": "completed", "conclusion": "success"}]},
+      "expected": "reject", "why": "done with no evidence of what ran; send it back"
+    }
+  ]
+}
